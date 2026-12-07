@@ -1089,6 +1089,10 @@ class Request
     {
         $default = array_pop($filters);
         foreach ($filters as $filter) {
+            // JSON null does not need HTML escaping. Preserve it for the controller.
+            if ($value === null && $filter === 'htmlspecialchars') {
+                continue;
+            }
             if (is_callable($filter)) {
                 // 调用函数或者方法过滤
                 $value = call_user_func($filter, $value);

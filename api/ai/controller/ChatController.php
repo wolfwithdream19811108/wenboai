@@ -858,7 +858,13 @@ private function chatGuardAnswerPrompt()
                         ]));
                     }
                 }
-                $messages = array_merge($messages, $input['messages']);
+                $currentMessages = $input['messages'];
+                // 旧客户端会把同一段历史同时放在 history 和 messages 的开头。
+                if (array_slice($currentMessages, 0, count($messages)) === $messages) {
+                    $messages = $currentMessages;
+                } else {
+                    $messages = array_merge($messages, $currentMessages);
+                }
             }
             
             if (empty($messages)) {
