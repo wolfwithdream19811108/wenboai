@@ -554,6 +554,12 @@ GUARD;
         curl_close($ch);
     }
 
+    $data = $raw === false ? null : json_decode($raw, true);
+    if (!$errno && is_array($data) && $this->chatGuardProviderBlocked($data)) {
+        error_log('chat_guard: decision=reject_safety (provider)');
+        return 'reject_safety';
+    }
+
     if ($raw === false || $errno || $httpCode !== 200) {
         error_log(
             'chat_guard: qwen HTTP=' . $httpCode
@@ -564,8 +570,6 @@ GUARD;
             '模型审核服务暂时不可用'
         );
     }
-
-    $data = json_decode($raw, true);
 
     $choice = isset($data['choices'][0])
         ? $data['choices'][0]
@@ -616,6 +620,16 @@ GUARD;
 }
 
 
+/** 识别模型服务明确返回的内容拦截信号。 */
+private function chatGuardProviderBlocked(array $data)
+{
+    $code = $data['error']['code'] ?? $data['code'] ?? null;
+
+    return in_array($code, ['data_inspection_failed', 'DataInspectionFailed'], true)
+        || ($data['choices'][0]['finish_reason'] ?? null) === 'content_filter';
+}
+
+
 /**
  * 构造固定拒绝响应。
  */
@@ -635,17 +649,17 @@ private function chatGuardRefusalPayload(
         );
     }
 
-    $text = $decision === 'reject_safety'
-        ? '抱歉，该请求涉及平台限制提供的内容，我无法协助。你可以改为咨询文物、考古或博物馆相关知识。'
-        : '抱歉，我目前专注文物、考古、博物馆及相关文化遗产知识，暂无法回答该领域以外的问题。请围绕相关领域重新提问。';
-
     if (!$openai) {
         return [
-            'reply' => $text,
+            'reply' => '您的问题不符合法律法规，请修改问题再提问',
             'status_code' => 200,
             'refusal_type' => $decision,
         ];
     }
+
+    $text = $decision === 'reject_safety'
+        ? '抱歉，该请求涉及平台限制提供的内容，我无法协助。你可以改为咨询文物、考古或博物馆相关知识。'
+        : '抱歉，我目前专注文物、考古、博物馆及相关文化遗产知识，暂无法回答该领域以外的问题。请围绕相关领域重新提问。';
 
     return [
         'id' => 'chatcmpl-' . $this->generateCompletionId(),
@@ -739,9 +753,10 @@ private function chatGuardAnswerPrompt()
 }
 
     public function jianyuanai() {
-        set_time_limit(0);  // 设置无限制执行时间
-        
         try {
+            set_time_limit(0);
+            header('Content-Type: application/json; charset=utf-8');
+
             // 只接受POST请求
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 http_response_code(405);
@@ -754,7 +769,8 @@ private function chatGuardAnswerPrompt()
             
             // 验证API Key
             $headers = getallheaders();
-            $authHeader = $headers['Authorization'] ?? '';
+            $headers = array_change_key_case($headers, CASE_LOWER);
+            $authHeader = $headers['authorization'] ?? '';
             
             // 检查Authorization头是否存在
             if (empty($authHeader)) {
@@ -786,7 +802,7 @@ private function chatGuardAnswerPrompt()
             
             
             // 检查Content-Type是否为application/json
-            $contentType = $headers['Content-Type'] ?? '';
+            $contentType = $headers['content-type'] ?? '';
             if (strpos($contentType, 'application/json') === false) {
                 http_response_code(415);
                 die(json_encode([
@@ -968,30 +984,20 @@ private function chatGuardAnswerPrompt()
             curl_setopt_array($ch, $options);
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $error = curl_errno($ch) ? curl_error($ch) : false;
+            $curlError = curl_errno($ch);
             curl_close($ch);
-            
-            if ($error || $httpCode > 400) {
-                http_response_code($httpCode ?: 500);
-                header('Content-Type: application/json');
-                die(json_encode([
-                    'reply' => $error ?: '模型请求失败',
-                    'status_code' => $httpCode ?: 500
-                ]));
+
+            $responseData = $response === false ? null : json_decode($response, true);
+            if (!$curlError && is_array($responseData) && $this->chatGuardProviderBlocked($responseData)) {
+                error_log('jianyuanai: model response blocked by provider');
+                $this->chatGuardReject('reject_safety');
             }
-            
-            if ($httpCode == 400) {
-                http_response_code(200);
-                header('Content-Type: application/json');
-                die(json_encode([
-                    'reply' => '您的提问涉及到不符合法律法规的内容，请重新提问。',
-                    'status_code' => 400
-                ]));
+
+            $reply = $responseData['choices'][0]['message']['content'] ?? null;
+            if ($curlError || $httpCode !== 200 || !is_string($reply) || trim($reply) === '') {
+                error_log('jianyuanai: model response failed, HTTP=' . $httpCode . ', curl=' . $curlError);
+                throw new \RuntimeException('模型服务暂时不可用，请稍后重试。', $curlError === CURLE_OPERATION_TIMEDOUT ? 504 : 502);
             }
-            
-            // 解码JSON响应
-            $responseData = json_decode($response, true);
-            $reply = $responseData['choices'][0]['message']['content'];
             
             try {
                 $replyDecision = $this->chatGuardYidunDecision($reply);
@@ -1014,8 +1020,11 @@ private function chatGuardAnswerPrompt()
             ]);
             exit;
             
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $statusCode = $e->getCode() >= 400 && $e->getCode() < 600 ? $e->getCode() : 500;
+            if ($statusCode === 500) {
+                error_log('jianyuanai: ' . get_class($e) . ' at ' . basename($e->getFile()) . ':' . $e->getLine());
+            }
             http_response_code($statusCode);
             header('Content-Type: application/json');
             
