@@ -178,7 +178,7 @@
         </form>
     </section>
     <script src="__STATIC__/js/jquery.js"></script>
-    <script src="__STATIC__/js/validate.js"></script>
+    <script src="__STATIC__/js/jquery.validate/jquery.validate.js?v=1.22.1"></script>
     <script src="__STATIC__/js/ajaxForm.js"></script>
     <script>
         function TestDbPwd() {
@@ -241,7 +241,6 @@
 
             var install_form = $("#js-install-form");
 
-            //validate插件修改了remote ajax验证返回的response处理方式；增加密码强度提示 passwordRank
             install_form.validate({
                 //debug : true,
                 //onsubmit : false,

@@ -170,7 +170,7 @@
     function simulatorRefresh() {
         if (simulatorNeedRefresh) {
             $settingIframe.attr('src', "{:url('Theme/fileSetting')}?theme={:input('param.theme')}&file=" + simulator._themeFile);
-            $simulator.load(function () {
+            $simulator.on('load', function () {
                 $(simulator.document).on('click', 'a', function () {
                     var target = $(this).attr('target');
                     var href   = $(this).attr('href');

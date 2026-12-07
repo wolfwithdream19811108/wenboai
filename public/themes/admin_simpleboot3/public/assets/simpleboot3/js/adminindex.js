@@ -19,7 +19,7 @@ $(function () {
         calcTaskContentWidth();
     });
 
-    $("#content iframe").load(function () {
+    $("#content iframe").on('load', function () {
         $loading.hide();
     });
 
@@ -137,7 +137,7 @@ function openapp(url, appId, appname, refresh) {
         $loading.show();
         $appiframe = $(appiframe_tpl).attr("src", url).attr("id", "appiframe-" + appId);
         $appiframe.appendTo("#content");
-        $appiframe.load(function () {
+        $appiframe.on('load', function () {
             var srcLoaded = $appiframe.get(0).contentWindow.location;
             if (srcLoaded.pathname == GV.ROOT) {
                 window.location.reload(true);
@@ -154,7 +154,7 @@ function openapp(url, appId, appname, refresh) {
         if (refresh === true) {//刷新
             $loading.show();
             $iframe.attr("src", url);
-            $iframe.load(function () {
+            $iframe.on('load', function () {
                 var srcLoaded = $iframe.get(0).contentWindow.location;
                 if (srcLoaded.pathname == GV.ROOT) {
                     window.location.reload(true);

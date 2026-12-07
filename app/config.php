@@ -194,6 +194,9 @@ $configs = [
         'type'           => '',
         // 是否自动开启 SESSION
         'auto_start'     => true,
+        'secure'         => in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true),
+        'httponly'       => true,
+        'samesite'       => 'Lax',
     ],
     // +----------------------------------------------------------------------
     // | Cookie设置
