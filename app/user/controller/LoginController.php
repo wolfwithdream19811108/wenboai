@@ -47,127 +47,6 @@ class LoginController extends HomeBaseController
         }
     }
 
-/*
-    public function doLogin()
-    {
-        if ($this->request->isPost()) {
-            $validate = new \think\Validate([
-                'captcha'  => 'require',
-                'username' => 'require',
-                'password' => 'require|min:6|max:32',
-            ]);
-            $validate->message([
-                'username.require' => '用户名不能为空',
-                'password.require' => '密码不能为空',
-                'password.max'     => '密码不能超过32个字符',
-                'password.min'     => '密码不能小于6个字符',
-                'captcha.require'  => '验证码不能为空',
-            ]);
-
-            $data = $this->request->post();
-            if (!$validate->check($data)) {
-                $this->error($validate->getError());
-            }
-
-            if (!cmf_captcha_check($data['captcha'])) {
-                $this->error(lang('CAPTCHA_NOT_RIGHT'));
-            }
-
-            $userModel         = new UserModel();
-            $user['user_pass'] = $data['password'];
-            if (Validate::is($data['username'], 'email')) {
-                $user['user_email'] = $data['username'];
-                $log                = $userModel->doEmail($user);
-            } else if (cmf_check_mobile($data['username'])) {
-                $user['mobile'] = $data['username'];
-                $log            = $userModel->doMobile($user);
-            } else {
-                $user['user_login'] = $data['username'];
-                $log                = $userModel->doName($user);
-            }
-            $session_login_http_referer = session('login_http_referer');
-            $redirect                   = empty($session_login_http_referer) ? $this->request->root() : $session_login_http_referer;
-            switch ($log) {
-                case 0:
-                    cmf_user_action('login');
-                    $this->addLoginLog();
-                    $this->success(lang('LOGIN_SUCCESS'), $redirect);
-                    break;
-                case 1:
-                    $this->error(lang('PASSWORD_NOT_RIGHT'));
-                    break;
-                case 2:
-                    $this->error('账户不存在');
-                    break;
-                case 3:
-                    $this->error('账号被禁止访问系统');
-                    break;
-                default :
-                    $this->error('未受理的请求');
-            }
-        } else {
-            $this->error("请求错误");
-        }
-    }
-    
-    
- public function dologinnoverify()
-    {
-        if ($this->request->isPost()) {
-            $validate = new \think\Validate([
-                'username' => 'require',
-                'password' => 'require|min:6|max:32',
-            ]);
-            $validate->message([
-                'username.require' => '用户名不能为空',
-                'password.require' => '密码不能为空',
-                'password.max'     => '密码不能超过32个字符',
-                'password.min'     => '密码不能小于6个字符',
-            ]);
-
-            $data = $this->request->post();
-            if (!$validate->check($data)) {
-                $this->error($validate->getError());
-            }
-
-
-            $userModel         = new UserModel();
-            $user['user_pass'] = $data['password'];
-            if (Validate::is($data['username'], 'email')) {
-                $user['user_email'] = $data['username'];
-                $log                = $userModel->doEmail($user);
-            } else if (cmf_check_mobile($data['username'])) {
-                $user['mobile'] = $data['username'];
-                $log            = $userModel->doMobile($user);
-            } else {
-                $user['user_login'] = $data['username'];
-                $log                = $userModel->doName($user);
-            }
-            $session_login_http_referer = session('login_http_referer');
-            $redirect                   = empty($session_login_http_referer) ? $this->request->root() : $session_login_http_referer;
-            switch ($log) {
-                case 0:
-                    cmf_user_action('login');
-                    $this->addLoginLog();
-                    $this->success(lang('LOGIN_SUCCESS'), $redirect);
-                    break;
-                case 1:
-                    $this->error(lang('PASSWORD_NOT_RIGHT'));
-                    break;
-                case 2:
-                    $this->error('账户不存在');
-                    break;
-                case 3:
-                    $this->error('账号被禁止访问系统');
-                    break;
-                default :
-                    $this->error('未受理的请求');
-            }
-        } else {
-            $this->error("请求错误");
-        }
-    }   
-    */
 private function loginJson(
     $captchaResult,
     $bizResult,
@@ -210,27 +89,18 @@ public function doLogin()
     );
 
     // 每次登录都必须在服务端验证本次阿里云参数。
-/*    if ($captchaResult['verifyResult'] !== true) {
-        return $this->loginJson(
-            false,
-            false,
-            '验证码验证失败，请重新完成滑块验证'
-        );
-    }*/
-    
-if ($captchaResult['verifyResult'] !== true) {
-    return json([
-        'code' => 0,
-        'msg'  => '验证码验证失败，请重新完成滑块验证',
-        'url'  => '',
-        'data' => [
-            'captchaResult' => false,
-            'bizResult'     => false,
-            'verifyCode'   => $captchaResult['verifyCode']
-                ?? 'UNKNOWN',
-        ],
-    ]);
-}
+    if ($captchaResult['verifyResult'] !== true) {
+        return json([
+            'code' => 0,
+            'msg'  => '验证码验证失败，请重新完成滑块验证',
+            'url'  => '',
+            'data' => [
+                'captchaResult' => false,
+                'bizResult'     => false,
+                'verifyCode'   => $captchaResult['verifyCode'] ?? 'UNKNOWN',
+            ],
+        ]);
+    }
 
     // 账号密码沿用你原来的 POST 读取及过滤规则。
     $data = $this->request->post();
@@ -303,10 +173,7 @@ if ($captchaResult['verifyResult'] !== true) {
     );
 }
 
-public function dologinnoverify()
-{
-    return $this->doLogin();
-} /**
+    /**
      * 找回密码
      */
     public function findPassword()
